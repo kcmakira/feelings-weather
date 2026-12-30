@@ -166,6 +166,37 @@
     background: #1E3A5F; color: #fff; font-size: 22px; border-radius: 999px; padding: 10px 22px;
     display: none; box-shadow: 0 8px 20px rgba(0,0,0,.25); white-space: nowrap; }
   .toast.show { display: block; }
+
+  /* === Animation upgrade preview (2026-12-30) === */
+  @keyframes fw-bob { 0%,100%{transform:translateX(-50%) translateY(0) scale(1)} 50%{transform:translateX(-50%) translateY(-14px) scale(1.015)} }
+  @keyframes fw-bob2 { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-10px)} }
+  @keyframes fw-pop { 0%{opacity:0;transform:translateY(26px) scale(.94)} 60%{opacity:1;transform:translateY(-4px) scale(1.02)} 100%{opacity:1;transform:translateY(0) scale(1)} }
+  .prompt.fw-in { animation: fw-pop .55s ease both; }
+  .card { animation: fw-pop .55s ease both; }
+  @keyframes fw-twinkle { 0%,100%{opacity:.35;transform:scale(.8) rotate(-10deg)} 50%{opacity:1;transform:scale(1.25) rotate(12deg)} }
+  .spark { animation: fw-twinkle 1.8s ease-in-out infinite; }
+  .spark.s2 { animation-delay:.9s; }
+  @keyframes fw-happy { 0%{transform:translateX(-50%) scale(1)} 35%{transform:translateX(-50%) translateY(-34px) scale(1.06) rotate(-2deg)} 65%{transform:translateX(-50%) translateY(0) scale(.97)} 100%{transform:translateX(-50%) translateY(0) scale(1)} }
+  .mochi { animation: fw-bob 3.2s ease-in-out infinite; }
+  .mochi.swap { animation: pop .45s ease, fw-bob 3.2s ease-in-out .5s infinite; }
+  .mochi.bounce { animation: bounce .6s ease, fw-bob 3.2s ease-in-out .65s infinite; }
+  .card .mochi-big, .mochi-end { animation: fw-bob2 3s ease-in-out infinite; }
+  .choices .btn.fw-in:not(.shake) { animation: fw-pop .5s ease both; }
+  .choices .btn.fw-in:nth-child(2){animation-delay:.1s} .choices .btn.fw-in:nth-child(3){animation-delay:.2s} .choices .btn.fw-in:nth-child(4){animation-delay:.3s}
+  .doodle { animation: fw-twinkle 2.4s ease-in-out infinite; }
+  .doodle.d2 { animation-delay:1.2s; }
+  @keyframes fw-wiggle { 0%,100%{transform:translateX(0) rotate(0)} 25%{transform:translateX(-4px) rotate(-1.5deg)} 75%{transform:translateX(4px) rotate(1.5deg)} }
+  .btn.shake { animation: fw-wiggle .45s ease; }
+  .fw-ambient { position:absolute; inset:0; overflow:hidden; pointer-events:none; z-index:0; }
+  .fw-ambient span { position:absolute; bottom:-40px; opacity:0; animation:fw-rise linear infinite; }
+  @keyframes fw-rise { 0%{transform:translateY(0) rotate(-8deg);opacity:0} 12%{opacity:.75} 88%{opacity:.6} 100%{transform:translateY(-1350px) rotate(14deg);opacity:0} }
+  .fw-burst { position:absolute; pointer-events:none; z-index:6; font-size:34px; }
+  @keyframes fw-burstfly { 0%{transform:translate(0,0) scale(.6);opacity:1} 100%{transform:translate(var(--dx),var(--dy)) scale(1.25) rotate(var(--rot));opacity:0} }
+  button:focus-visible, a:focus-visible { outline:4px solid #FF9FB2; outline-offset:3px; }
+  @media (prefers-reduced-motion: reduce) {
+    .mochi,.card .mochi-big,.mochi-end,.spark,.doodle,.choices .btn.fw-in,.btn.shake,.prompt.fw-in,.card,.fw-ambient span { animation:none !important; }
+    .fw-ambient { display:none; }
+  }
 </style>
 </head>
 <body data-lang="en">
@@ -569,6 +600,9 @@ function renderRound() {
   document.querySelectorAll("#choices .btn").forEach(function (b) {
     b.disabled = false; b.classList.remove("correct", "shake");
   });
+  var pr=document.querySelector(".prompt"); pr.classList.remove("fw-in"); void pr.offsetWidth; pr.classList.add("fw-in");
+  document.querySelectorAll("#choices .btn").forEach(function (b) { b.classList.remove("fw-in"); void b.offsetWidth; b.classList.add("fw-in"); });
+  setTimeout(function(){ document.querySelectorAll("#choices .btn").forEach(function (b) { b.classList.remove("fw-in"); }); }, 1000);
   tried = false; locked = false;
 }
 function setLang(l) {
@@ -637,6 +671,7 @@ document.querySelectorAll("#choices .btn").forEach(function (b) {
       document.getElementById("autoNote").classList.add("show");
       var m = document.getElementById("mochi");
       m.classList.remove("bounce"); void m.offsetWidth; m.classList.add("bounce");
+      if (window.fwBurst) fwBurst(360, 620, 14);
       var dots = "";
       for (var i = 0; i < 8; i++) dots += (i < stars ? "★" : "☆");
       document.getElementById("dots").textContent = dots;
@@ -659,6 +694,7 @@ function advance() {
     document.getElementById("endScore").textContent = t().scoreLine.replace("{name}", displayName()).replace("{stars}", stars);
     document.getElementById("endText").textContent = stars >= 6 ? t().endGood : t().endOk;
     document.getElementById("endOverlay").classList.remove("hidden");
+  if (window.fwBurst){ fwBurst(180,420,16); setTimeout(function(){fwBurst(540,420,16);},250); setTimeout(function(){fwBurst(360,300,18);},500); }
   } else {
     renderRound();
   }
@@ -824,6 +860,39 @@ document.querySelectorAll("[data-expr]").forEach(function (im) { im.src = EXPRS[
 document.querySelectorAll("[data-qr]").forEach(function (im) { im.src = QRS[im.getAttribute("data-qr")]; });
 renderStatic();
 renderRound();
+</script>
+
+<script>
+(function(){
+  var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (!reduced) {
+    var layer=document.createElement("div"); layer.className="fw-ambient"; layer.setAttribute("aria-hidden","true");
+    var glyphs=["☁","★","♥","☁","♥","★"];
+    var colors=["#FFFFFF","#FFC93C","#FF9FB2","#FFFFFF","#FFB3C7","#FFD93D"];
+    for (var i=0;i<14;i++){ var sp=document.createElement("span");
+      sp.textContent=glyphs[i%glyphs.length]; sp.style.left=(3+ (i*67)%92)+"%";
+      sp.style.fontSize=(20+(i*13)%26)+"px"; sp.style.color=colors[i%colors.length];
+      sp.style.animationDuration=(9+(i*7)%8)+"s"; sp.style.animationDelay=(-(i*1.7)%12)+"s";
+      layer.appendChild(sp); }
+    document.body.insertBefore(layer, document.body.firstChild);
+  }
+  window.fwBurst=function(x,y,n){
+    if (reduced) return;
+    var glyphs=["♥","★","☁","♥","★"];
+    for (var i=0;i<(n||12);i++){ var el=document.createElement("div"); el.className="fw-burst";
+      el.textContent=glyphs[i%glyphs.length];
+      el.style.left=x+"px"; el.style.top=y+"px";
+      el.style.color=["#FF7FA5","#FFC93C","#7BC47F","#FF9FB2","#FFD93D"][i%5];
+      var ang=(i/(n||12))*Math.PI*2, dist=110+((i*37)%90);
+      el.style.setProperty("--dx",Math.cos(ang)*dist+"px");
+      el.style.setProperty("--dy",(Math.sin(ang)*dist-70)+"px");
+      el.style.setProperty("--rot",((i*53)%70-35)+"deg");
+      el.style.animation="fw-burstfly 1s ease-out both";
+      document.body.appendChild(el);
+      (function(e){ setTimeout(function(){e.remove();},1050); })(el);
+    }
+  };
+})();
 </script>
 </body>
 </html>
